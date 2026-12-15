@@ -36,7 +36,7 @@ INSERT INTO system_config (config_key, config_value, description)
 VALUES
   ('system.base-preview-url', 'http://localhost:8090', '原型预览服务的基础 URL，用于拼接版本访问地址'),
   ('storage.root-path', '/tmp/vibeproto-storage', '上传文件的本地存储根目录'),
-  ('deploy.root-path', '/Users/lucien/.vibeproto/projects', '构建产物的部署根目录'),
+  ('deploy.root-path', '/opt/vibeproto/projects', '构建产物的部署根目录'),
   ('build.timeout-seconds', '300', '构建任务超时时间（秒）'),
   ('build.docker-image', 'node:18-alpine', 'Node.js 构建使用的 Docker 镜像')
 ON DUPLICATE KEY UPDATE
