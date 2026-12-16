@@ -4,8 +4,11 @@ services:
     container_name: vibeproto-mysql
     restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: ${DB_PASS:-root}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
       MYSQL_DATABASE: vibeproto
+      # Create the application account on first initialization of an empty volume.
+      MYSQL_USER: ${DB_USER:-vibeproto}
+      MYSQL_PASSWORD: ${DB_PASS:-vibeproto}
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
@@ -29,11 +32,11 @@ services:
     container_name: vibeproto-minio
     restart: unless-stopped
     environment:
-      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
-      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
     command: server /data --console-address ":9001"
     ports:
-      - "9001:9001"
+      - "127.0.0.1:9001:9001"
     volumes:
       - minio-data:/data
 
@@ -54,12 +57,12 @@ services:
     environment:
       DB_HOST: mysql
       DB_PORT: 3306
-      DB_USER: ${DB_USER:-root}
-      DB_PASS: ${DB_PASS:-root}
+      DB_USER: ${DB_USER:-vibeproto}
+      DB_PASS: ${DB_PASS:-vibeproto}
       REDIS_HOST: redis
       MINIO_ENDPOINT: http://minio:9000
-      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-minioadmin}
-      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-minioadmin}
+      MINIO_ACCESS_KEY: ${MINIO_ACCESS_KEY:-vibeproto}
+      MINIO_SECRET_KEY: ${MINIO_SECRET_KEY:-vibeproto}
       JWT_SECRET: ${JWT_SECRET}
       DEPLOY_ROOT: /opt/vibeproto/projects
       STORAGE_ROOT: /opt/vibeproto/storage

@@ -104,7 +104,7 @@ vibeproto/
 
 ## Quick Start
 
-### Option 1: Docker Compose (Recommended)
+### Option 1: Local Docker Compose
 
 **Prerequisites:** Docker & Docker Compose v2+.
 
@@ -118,11 +118,13 @@ vibeproto/
 2. **Create and configure `.env`**
 
    ```bash
-   cp deploy/.env.example deploy/.env
+   cp -n deploy/.env.example deploy/.env
    ```
 
    Edit `deploy/.env` and set strong values for at least:
-   - `DB_PASS` — MySQL root password
+   - `MYSQL_ROOT_PASSWORD` — MySQL administrator password
+   - `DB_USER` and `DB_PASS` — separate application account created on first initialization of an empty database
+   - `MINIO_ROOT_USER` and `MINIO_ROOT_PASSWORD` — administrator account. Provision separate `MINIO_ACCESS_KEY` and `MINIO_SECRET_KEY` before using object storage.
    - `JWT_SECRET` — Random secret string (**at least 32 characters**)
    - `BASE_PREVIEW_URL` — Base URL used to build preview links (keep `http://localhost:8081` for local Docker Compose, or set your HTTPS domain in production)
 
@@ -220,7 +222,7 @@ Because VibeProto is a **full-stack application** (Spring Boot API + MySQL + Doc
 
 For hosting a live demo or team instance:
 1. Provision a Linux VM/VPS (2 vCPU / 4 GB RAM recommended) with Docker and Docker Compose.
-2. Run `deploy/server-init.sh` (or follow **Option 1** above), configure `deploy/.env`, and start the stack with `docker compose up -d --build`.
+2. Follow the [production guide](docs/更新与部署工作流.md). Keep `deploy/.env` and `deploy/docker-compose.override.yml` private on the server. Set `COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml` in that environment file. Validate with `python3 deploy/release.py`. Approved releases use `python3 deploy/release.py --apply`.
 3. Place an HTTPS reverse proxy (Nginx / Caddy / cloud load balancer) in front of port `8081` and set `BASE_PREVIEW_URL` to your HTTPS domain.
 4. Create a `VIEWER` account if you want to share a read-only demo login with external visitors.
 
