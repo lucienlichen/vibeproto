@@ -5,14 +5,27 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency: production-deploy
+
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Test release checks offline
+        run: python3 deploy/test_release.py
+
+      - name: Require a deployment directory
+        env:
+          DEPLOY_DIR: ${{ secrets.SERVER_DEPLOY_DIR }}
+        run: test -n "$DEPLOY_DIR" && test "$DEPLOY_DIR" != "/"
 
       - name: Copy code to server (attempt 1)
         id: scp1
@@ -22,8 +35,10 @@ jobs:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
-          source: "."
-          target: "/opt/vibeproto/repo"
+          # Never send server-local files or remove the target directory.
+          source: "backend,frontend,deploy/docker-compose.yml,deploy/release.py,deploy/mysql/init,deploy/nginx"
+          rm: false
+          target: ${{ secrets.SERVER_DEPLOY_DIR }}
           overwrite: true
 
       - name: Wait before retry
@@ -37,35 +52,23 @@ jobs:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
-          source: "."
-          target: "/opt/vibeproto/repo"
+          # Never send server-local files or remove the target directory.
+          source: "backend,frontend,deploy/docker-compose.yml,deploy/release.py,deploy/mysql/init,deploy/nginx"
+          rm: false
+          target: ${{ secrets.SERVER_DEPLOY_DIR }}
           overwrite: true
 
       - name: Build and start services
         uses: appleboy/ssh-action@v1
+        env:
+          DEPLOY_DIR: ${{ secrets.SERVER_DEPLOY_DIR }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           command_timeout: 30m
+          envs: DEPLOY_DIR
           script: |
-            set -e
-
-            cd /opt/vibeproto/repo/deploy
-
-            # 保留服务器上的 .env，不被覆盖
-            if [ ! -f .env ] && [ -f /opt/vibeproto/deploy/.env ]; then
-              cp /opt/vibeproto/deploy/.env .env
-            fi
-
-            # 构建镜像
-            docker compose build --no-cache backend frontend
-
-            # 启动所有服务
-            docker compose up -d --remove-orphans
-
-            # 清理旧镜像
-            docker image prune -f
-
-            echo "=== 部署完成 ==="
-            docker compose ps
+            set -eu
+            cd "$DEPLOY_DIR"
+            python3 deploy/release.py --apply

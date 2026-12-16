@@ -102,7 +102,7 @@ vibeproto/
 
 ## 快速开始
 
-### 方式一：Docker Compose 一键部署（推荐）
+### 方式一：本地 Docker Compose
 
 **前置条件：** 已安装 Docker 及 Docker Compose v2+。
 
@@ -116,11 +116,13 @@ vibeproto/
 2. **准备环境变量**
 
    ```bash
-   cp deploy/.env.example deploy/.env
+   cp -n deploy/.env.example deploy/.env
    ```
 
    编辑 `deploy/.env`，至少修改以下配置：
-   - `DB_PASS`：MySQL root 密码
+   - `MYSQL_ROOT_PASSWORD`：数据库管理员密码
+   - `DB_USER`、`DB_PASS`：独立业务账号，仅首次初始化空数据库时自动创建
+   - `MINIO_ROOT_USER`、`MINIO_ROOT_PASSWORD`：对象存储管理账号。启用存储前需单独创建业务用的 `MINIO_ACCESS_KEY`、`MINIO_SECRET_KEY`。
    - `JWT_SECRET`：随机 JWT 签名密钥（**至少 32 位字符**）
    - `BASE_PREVIEW_URL`：原型预览基础地址（本地运行保持 `http://localhost:8081`，线上反代部署请改为您的 HTTPS 域名）
 
@@ -218,7 +220,7 @@ vibeproto/
 
 如需搭建团队服务或对外演示环境，推荐方案如下：
 1. 准备一台支持 Docker / Docker Compose 的 Linux 云服务器（建议 2 核 4 GB 以上）。
-2. 参考 `deploy/server-init.sh` 或上方**方式一**配置 `deploy/.env` 并执行 `docker compose up -d --build`。
+2. 按[生产发布说明](docs/更新与部署工作流.md)保留服务器本地的 `deploy/.env` 和 `deploy/docker-compose.override.yml`。执行 `python3 deploy/release.py` 预检，获准发布时执行 `python3 deploy/release.py --apply`。
 3. 在宿主机前配置 HTTPS 反向代理（Nginx / Caddy / 云负载均衡）回源至 `8081` 端口，并将 `BASE_PREVIEW_URL` 设为您的 HTTPS 域名。
 4. 如需对外提供只读演示，可创建 `VIEWER` 角色账号供访客浏览已发布原型。
 
